@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NFC Play Bank</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #3b82f6;
+            --text-color: #f8fafc;
+            --success: #22c55e;
+            --danger: #ef4444;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background-color: var(--card-bg);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            box-sizing: border-box;
+        }
+        h1 {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 5px;
+            color: var(--accent);
+        }
+        .subtitle {
+            text-align: center;
+            font-size: 14px;
+            color: #94a3b8;
+            margin-top: 0;
+            margin-bottom: 25px;
+        }
+        .profile-box {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        .user-id {
+            font-size: 16px;
+            font-weight: bold;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .balance {
+            font-size: 36px;
+            font-weight: 800;
+            margin: 10px 0;
+            color: var(--success);
+        }
+        .input-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #94a3b8;
+        }
+        input {
+            width: 100%;
+            padding: 14px;
+            border-radius: 10px;
+            border: 2px solid #334155;
+            background-color: #0f172a;
+            color: white;
+            font-size: 18px;
+            box-sizing: border-box;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input:focus {
+            border-color: var(--accent);
+        }
+        .btn-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        button {
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: opacity 0.2s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        button:active {
+            opacity: 0.8;
+        }
+        .btn-deposit { background-color: var(--success); }
+        .btn-withdraw { background-color: var(--danger); }
+        .error-msg {
+            color: var(--danger);
+            text-align: center;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎮 NFC Toy Bank</h1>
+    <p class="subtitle">Scan a card to load an account</p>
+
+    <div id="bank-interface" style="display: none;">
+        <div class="profile-box">
+            <div class="user-id" id="display-id">Player: ---</div>
+            <div class="balance" id="display-balance">$0</div>
+        </div>
+
+        <div class="input-group">
+            <label for="amount">Enter Amount ($)</label>
+            <input type="number" id="amount" placeholder="0" min="1" pattern="[0-9]*">
+        </div>
+
+        <div class="btn-grid">
+            <button class="btn-deposit" onclick="handleTransaction(true)">Deposit</button>
+            <button class="btn-withdraw" onclick="handleTransaction(false)">Withdraw</button>
+        </div>
+    </div>
+
+    <div id="no-id-msg" class="error-msg">
+        ⚠️ No NFC Player ID detected.<br><br>
+        <span style="font-size: 14px; font-weight: normal; color: #94a3b8;">
+            Please open this site using an NFC link that has <br><strong>?id=name</strong> at the end.
+        </span>
+    </div>
+</div>
+
+<script>
+    // 1. Get the player ID from the URL web link
+    const urlParams = new URLSearchParams(window.location.search);
+    const playerId = urlParams.get('id');
+
+    // 2. If an ID exists, load the banking app interface
+    if (playerId) {
+        document.getElementById('no-id-msg').style.display = 'none';
+        document.getElementById('bank-interface').style.display = 'block';
+        document.getElementById('display-id').innerText = "Player: " + playerId;
+        
+        // Load existing balance or set up a new player with $1,000 fake money
+        if (localStorage.getItem(playerId) === null) {
+            localStorage.setItem(playerId, "1000");
+        }
+        
+        updateDisplay();
+    }
+
+    // 3. Update what is written on the screen
+    function updateDisplay() {
+        const currentBalance = localStorage.getItem(playerId);
+        document.getElementById('display-balance').innerText = "$" + parseInt(currentBalance).toLocaleString();
+    }
+
+    // 4. Handle adding or removing play money
+    function handleTransaction(isDeposit) {
+        const amountInput = document.getElementById('amount');
+        const amount = parseInt(amountInput.value);
+
+        if (isNaN(amount) || amount <= 0) {
+            alert("Please enter a valid amount!");
+            return;
+        }
+
+        let currentBalance = parseInt(localStorage.getItem(playerId));
+
+        if (isDeposit) {
+            currentBalance += amount;
+        } else {
+            if (amount > currentBalance) {
+                alert("Insufficient funds in this fake account!");
+                return;
+            }
+            currentBalance -= amount;
+        }
+
+        // Save new calculation right back into the iPhone browser memory
+        localStorage.setItem(playerId, currentBalance.toString());
+        amountInput.value = ""; // Clear input
+        updateDisplay();
+    }
+</script>
+
+</body>
+</html>
